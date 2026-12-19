@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campus Wayfinder · Butwal Multiple Campus</title>
+<style>
+:root{--bg:#eceff3;--card:#fff;--ink:#17202b;--mute:#5d6b7a;--line:#d3dae2;--band:#dde3ea;--room:#fff;--route:#0a58ff;--dest:#ffc400}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1319;--card:#171f29;--ink:#e8edf3;--mute:#95a3b3;--line:#2b3645;--band:#212b37;--room:#1c2632;--route:#5b9bff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,"Segoe UI","Noto Sans Devanagari","Mukta",sans-serif}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;max-width:1100px;margin:0 auto}
+.top h1{margin:0;font-size:1.25rem;letter-spacing:-.01em}
+.top p{margin:0;color:var(--mute);font-size:.85rem}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+#lang{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px;min-height:44px}
+.layout{display:grid;gap:14px;padding:0 16px 24px;max-width:1100px;margin:0 auto;grid-template-areas:"plan" "map" "steps"}
+.plan{grid-area:plan}.mapcol{grid-area:map}.steps{grid-area:steps}
+@media(min-width:880px){.layout{grid-template-columns:370px 1fr;grid-template-areas:"plan map" "steps map";align-items:start}}
+.here{background:#17202b;color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px;border:1px solid #2b3645}
+.here small{display:flex;align-items:center;gap:8px;color:#ffc400;font-weight:600}
+.here small:before{content:"";width:10px;height:10px;border-radius:50%;background:#ffc400}
+.here b{display:block;font-size:1.6rem;line-height:1.2;margin-top:4px}
+.here span{color:#b6c2d0;font-size:.9rem}
+label{display:block;font-weight:600;margin:6px 0}
+select,input[type=text]{width:100%;min-height:52px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card)}
+select:focus-visible,button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+.sum{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--dest);color:#17202b;font-weight:600}
+.note{margin:12px 0 0;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+.tabs button{flex:1;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+svg{display:block;width:100%;height:auto}
+.band{stroke:var(--band);stroke-width:24;stroke-linecap:round}
+.rm{fill:var(--room);stroke:var(--line);stroke-width:1.5}
+.rm.st{stroke-dasharray:4 3}
+.rm.dest{fill:var(--dest);stroke:#17202b;stroke-width:2}
+.rm.me{stroke:var(--route);stroke-width:3}
+.lbl{font-size:11px;font-weight:600;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.lbl.d{fill:#17202b}
+.route{fill:none;stroke:var(--route);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:draw 1s ease-out}
+@keyframes draw{from{stroke-dashoffset:1}}
+.you{fill:var(--route);stroke:#fff;stroke-width:2}
+.pin{fill:var(--dest);stroke:#17202b;stroke-width:2}
+@media(prefers-reduced-motion:reduce){.route{animation:none}}
+.steps h2{font-size:1rem;margin:0 0 8px}
+.steps ol{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.ic{flex:none;width:36px;height:36px;border-radius:10px;background:var(--route);color:#fff;display:grid;place-items:center;font-size:1.2rem}
+.ic.end{background:var(--dest);color:#17202b}
+footer{max-width:1100px;margin:0 auto;padding:0 16px 28px;font-size:.9rem}
+footer a{color:var(--mute)}
+.qrs{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));margin-top:14px}
+.qrs .card{text-align:center;break-inside:avoid}
+.qrs .q{display:grid;place-items:center;min-height:160px;background:#fff;border-radius:8px;padding:8px;margin-bottom:8px}
+.qrs small{display:block;color:var(--mute);word-break:break-all;font-size:.7rem}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.row button{min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--route);color:#fff;font-weight:600}
+#v3{width:100%;line-height:0}
+#v3 canvas{display:block;max-width:100%;border-radius:10px;touch-action:none;cursor:grab}
+@media print{.top,footer,.noprint{display:none}body{background:#fff}.card{border:1px solid #999}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* ============================================================
+   1. CAMPUS DATA — EDIT THIS SECTION TO MATCH THE REAL CAMPUS
+   ------------------------------------------------------------
+   f = floor index (0 = ground floor), x/y = position on the map
+   (the map is 520 wide x 340 tall; keep coordinates inside it)
+   t = 'room' | 'place' (can be chosen as a destination or QR spot)
+       'j'    = corridor junction (invisible helper point)
+       's'    = stairs
+   n = name [English, Nepali]   s = short map label (optional)
+   ============================================================ */
+const L=(en,ne)=>({en,ne});
+const FLOORS=[L('Ground floor','भुइँतला'),L('First floor','पहिलो तला')];
+const METERS_PER_PX=0.1;     // map scale: 160 px on screen = 16 m
+const STAIRS_METERS=12;      // walking cost of one flight of stairs
+const N={
+  // ---- Ground floor ----
+  gate:{f:0,x:40,y:180,t:'place',n:L('Main Gate','मुख्य गेट')},
+  lobby:{f:0,x:160,y:180,t:'j'},
+  j0b:{f:0,x:300,y:180,t:'j'},
+  st0:{f:0,x:380,y:180,t:'s',n:L('Stairs','भर्‍याङ')},
+  j0c:{f:0,x:460,y:180,t:'j'},
+  admin:{f:0,x:160,y:90,t:'place',n:L('Admin Office','प्रशासन कार्यालय'),s:L('Admin','प्रशासन')},
+  principal:{f:0,x:300,y:90,t:'place',n:L("Principal's Office",'प्रिन्सिपल कार्यालय'),s:L('Principal','प्रिन्सिपल')},
+  library:{f:0,x:460,y:90,t:'place',n:L('Library','पुस्तकालय')},
+  r101:{f:0,x:160,y:280,t:'room',n:L('Room 101','कोठा १०१'),s:L('101','१०१')},
+  wash:{f:0,x:300,y:280,t:'place',n:L('Washrooms','शौचालय')},
+  canteen:{f:0,x:460,y:280,t:'place',n:L('Canteen','क्यान्टिन')},
+  // ---- First floor ----
+  j1a:{f:1,x:160,y:180,t:'j'},
+  j1b:{f:1,x:300,y:180,t:'j'},
+  st1:{f:1,x:380,y:180,t:'s',n:L('Stairs','भर्‍याङ')},
+  j1c:{f:1,x:460,y:180,t:'j'},
+  r201:{f:1,x:160,y:90,t:'room',n:L('Room 201','कोठा २०१'),s:L('201','२०१')},
+  lab:{f:1,x:300,y:90,t:'place',n:L('Computer Lab','कम्प्युटर ल्याब'),s:L('Comp. Lab','कम्प्युटर')},
+  r202:{f:1,x:460,y:90,t:'room',n:L('Room 202','कोठा २०२'),s:L('202','२०२')},
+  r203:{f:1,x:160,y:280,t:'room',n:L('Room 203','कोठा २०३'),s:L('203','२०३')},
+  r204:{f:1,x:300,y:280,t:'room',n:L('Room 204','कोठा २०४'),s:L('204','२०४')},
+  r205:{f:1,x:460,y:280,t:'room',n:L('Room 205','कोठा २०५'),s:L('205','२०५')}
+};
+// Walkable connections. Length is calculated from x/y; a 3rd value overrides it.
+const LINKS=[
+  ['gate','lobby'],['lobby','j0b'],['j0b','st0'],['st0','j0c'],
+  ['admin','lobby'],['principal','j0b'],['library','j0c'],
+  ['r101','lobby'],['wash','j0b'],['canteen','j0c'],
+  ['j1a','j1b'],['j1b','st1'],['st1','j1c'],
+  ['r201','j1a'],['lab','j1b'],['r202','j1c'],
+  ['r203','j1a'],['r204','j1b'],['r205','j1c'],
+  ['st0','st1',STAIRS_METERS]
+];
+
+/* ============================================================
+   2. TEXT (English / Nepali)
+   ============================================================ */
+const T={
+ en:{sub:'Butwal Multiple Campus',toggle:'नेपाली',here:'You are here',
+  pickHere:'Where are you right now?',chooseHere:'Choose your room',
+  dest:'Where do you want to go?',chooseDest:'Choose a destination',
+  sum:(m,t)=>`${m} m · about ${t} min walk`,dirs:'Directions',
+  none:'No walkable route found between these two places. Check the links in the campus data.',
+  same:'You are already here. Pick another destination.',
+  go:'Walk',straight:'Continue',left:'Turn left and walk',right:'Turn right and walk',back:'Turn around and walk',
+  step:(w,m,e)=>`${w} ${m} m${e?` to ${e}`:''}`,
+  stairs:(up,fl)=>`Take the stairs ${up?'up':'down'} to the ${fl.toLowerCase()}`,
+  arrive:n=>`You have arrived at ${n}.`,
+  map:'Campus map',admin:'Print QR codes',adminH:'QR codes for every room',back:'Back to wayfinder',
+  base:'Site address used in the QR codes',baseHint:'Deploy the site first, then paste the live address here so phones can open it.',
+  print:'Print all',v3:'3D view',v2:'2D map',all:'All floors',reset:'Reset view',
+  hint:'Drag to rotate · scroll or pinch to zoom · two-finger drag to move',no3d:'3D could not load (check your internet), so the 2D map is shown.',noqr:'QR library could not load (check your internet). Use the links below instead.'},
+ ne:{sub:'बुटवल बहुमुखी क्याम्पस',toggle:'English',here:'तपाईं यहाँ हुनुहुन्छ',
+  pickHere:'तपाईं अहिले कहाँ हुनुहुन्छ?',chooseHere:'आफ्नो कोठा छान्नुहोस्',
+  dest:'कहाँ जानुहुन्छ?',chooseDest:'गन्तव्य छान्नुहोस्',
+  sum:(m,t)=>`${m} मि. · करिब ${t} मिनेट हिँड्ने`,dirs:'दिशानिर्देश',
+  none:'यी दुई ठाउँबीच हिँड्ने बाटो भेटिएन। क्याम्पस डाटाका लिङ्कहरू जाँच्नुहोस्।',
+  same:'तपाईं पहिले नै यहीँ हुनुहुन्छ। अर्को गन्तव्य छान्नुहोस्।',
+  go:'',straight:'सिधा ',left:'बायाँ मोडिएर ',right:'दायाँ मोडिएर ',back:'पछाडि फर्किएर ',
+  step:(w,m,e)=>`${w}${e?e+' सम्म ':''}${m} मि. हिँड्नुहोस्`,
+  stairs:(up,fl)=>`भर्‍याङबाट ${fl} ${up?'माथि':'तल'} जानुहोस्`,
+  arrive:n=>`तपाईं ${n} मा पुग्नुभयो।`,
+  map:'क्याम्पस नक्सा',admin:'QR कोड छाप्नुहोस्',adminH:'हरेक कोठाको QR कोड',back:'वेफाइन्डरमा फर्कनुहोस्',
+  base:'QR कोडमा प्रयोग हुने साइट ठेगाना',baseHint:'पहिले साइट अनलाइन राख्नुहोस्, अनि लाइभ ठेगाना यहाँ हाल्नुहोस् ताकि फोनले खोल्न सकोस्।',
+  print:'सबै छाप्नुहोस्',v3:'३D दृश्य',v2:'२D नक्सा',all:'सबै तला',reset:'दृश्य रिसेट',
+  hint:'घुमाउन तान्नुहोस् · जुम गर्न स्क्रोल वा पिन्च गर्नुहोस् · सार्न दुई औंला तान्नुहोस्',no3d:'3D लोड भएन (इन्टरनेट जाँच्नुहोस्), त्यसैले 2D नक्सा देखाइयो।',noqr:'QR लाइब्रेरी लोड भएन (इन्टरनेट जाँच्नुहोस्)। तल दिइएका लिङ्क प्रयोग गर्नुहोस्।'}
+};
+
+/* ============================================================
+   3. GRAPH + DIJKSTRA SHORTEST PATH
+   ============================================================ */
+const ADJ={};
+LINKS.forEach(([a,b,w])=>{
+  const len=w??Math.hypot(N[a].x-N[b].x,N[a].y-N[b].y)*METERS_PER_PX;
+  (ADJ[a]=ADJ[a]||[]).push([b,len]);(ADJ[b]=ADJ[b]||[]).push([a,len]);
+});
+function findRoute(a,b){
+  const d={},prev={},q=new Set(Object.keys(N));
+  q.forEach(k=>d[k]=Infinity);d[a]=0;
+  while(q.size){
+    let u=null;q.forEach(k=>{if(u===null||d[k]<d[u])u=k});
+    if(d[u]===Infinity||u===b)break;
+    q.delete(u);
+    (ADJ[u]||[]).forEach(([v,w])=>{if(d[u]+w<d[v]){d[v]=d[u]+w;prev[v]=u}});
+  }
+  if(d[b]===Infinity)return null;
+  const path=[b];while(path[0]!==a)path.unshift(prev[path[0]]);
+  return {path,m:d[b]};
+}
+
+/* ============================================================
+   4. APP
+   ============================================================ */
+const $=s=>document.querySelector(s);
+const params=new URLSearchParams(location.search);
+let lang='en';try{lang=localStorage.getItem('lang')||'en'}catch(e){}
+let from=params.get('from'),to=params.get('to')||'',floor=null,view='3d';
+const tx=()=>T[lang];
+const nm=id=>N[id].n[lang];
+const sh=id=>(N[id].s||N[id].n)[lang];
+const isSpot=id=>N[id]&&(N[id].t==='room'||N[id].t==='place');
+const spots=()=>Object.keys(N).filter(isSpot);
+
+function options(selected,skip){
+  return FLOORS.map((fl,f)=>{
+    const o=spots().filter(id=>N[id].f===f&&id!==skip)
+      .map(id=>`<option value="${id}"${id===selected?' selected':''}>${nm(id)}</option>`).join('');
+    return o?`<optgroup label="${fl[lang]}">${o}</optgroup>`:'';
+  }).join('');
+}
+
+function directions(path){
+  const steps=[];let head=null,run=null;
+  const flush=()=>{if(run){steps.push(run);run=null}};
+  for(let i=0;i<path.length-1;i++){
+    const a=N[path[i]],b=N[path[i+1]];
+    if(a.f!==b.f){flush();steps.push({icon:b.f>a.f?'⇧':'⇩',text:tx().stairs(b.f>a.f,FLOORS[b.f][lang])});head=null;continue}
+    const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),h=[dx/len,dy/len],m=len*METERS_PER_PX;
+    let turn='go';
+    if(head){
+      const cr=head[0]*h[1]-head[1]*h[0],dt=head[0]*h[0]+head[1]*h[1];
+      if(run&&Math.abs(cr)<.2&&dt>0){run.m+=m;run.end=path[i+1];head=h;continue}
+      turn=dt<-.5&&Math.abs(cr)<.3?'back':cr>.3?'right':cr<-.3?'left':'straight';
+    }
+    flush();run={turn,m,end:path[i+1]};head=h;
+  }
+  flush();
+  const icons={go:'↑',straight:'↑',left:'↰',right:'↱',back:'↩'};
+  const out=steps.map(s=>s.text?s:{icon:icons[s.turn],text:tx().step(tx()[s.turn],Math.max(1,Math.round(s.m)),N[s.end].t==='j'?null:nm(s.end))});
+  out.push({icon:'★',end:true,text:tx().arrive(nm(path[path.length-1]))});
+  return out;
+}
+
+function mapSVG(fl,r){
+  const onRoute=r?new Set(r.path):new Set();
+  let s=`<svg viewBox="0 0 520 340" role="img" aria-label="${tx().map} · ${FLOORS[fl][lang]}">`;
+  LINKS.forEach(([a,b])=>{if(N[a].f===fl&&N[b].f===fl)s+=`<line class="band" x1="${N[a].x}" y1="${N[a].y}" x2="${N[b].x}" y2="${N[b].y}"/>`});
+  const shown=Object.keys(N).filter(id=>N[id].f===fl&&N[id].t!=='j');
+  shown.forEach(id=>{
+    const n=N[id],w=n.t==='s'?44:70,h=n.t==='s'?30:44;
+    const cls=['rm',n.t==='s'?'st':'',id===to?'dest':'',id===from?'me':''].join(' ');
+    s+=`<rect class="${cls}" x="${n.x-w/2}" y="${n.y-h/2}" width="${w}" height="${h}" rx="8"/>`;
+  });
+  if(r){
+    let pts=[];const draw=()=>{if(pts.length>1)s+=`<polyline class="route" pathLength="1" points="${pts.join(' ')}"/>`;pts=[]};
+    r.path.forEach(id=>{if(N[id].f===fl)pts.push(N[id].x+','+N[id].y);else draw()});draw();
+  }
+  shown.forEach(id=>{const n=N[id];s+=`<text class="lbl${id===to?' d':''}" x="${n.x}" y="${n.y}">${sh(id)}</text>`});
+  if(from&&N[from]&&N[from].f===fl)s+=`<circle class="you" cx="${N[from].x+30}" cy="${N[from].y-22}" r="8"/>`;
+  if(to&&N[to]&&N[to].f===fl)s+=`<circle class="pin" cx="${N[to].x+30}" cy="${N[to].y-22}" r="8"/>`;
+  return s+'</svg>';
+}
+
+function render(){
+  document.documentElement.lang=lang;
+  if(params.get('admin'))return renderAdmin();
+  const t=tx(),valid=isSpot(from);
+  if(to&&!isSpot(to))to='';
+  const r=valid&&to&&to!==from?findRoute(from,to):null;
+  const can3d=typeof THREE!=='undefined'&&!!THREE.OrbitControls;
+  const v3=view==='3d'&&can3d;
+  if(floor==='all'&&!v3)floor=null;
+  if(floor===null)floor=v3?'all':(valid?N[from].f:0);
+  if(floor!=='all'&&!FLOORS[floor])floor=0;
+
+  let plan='';
+  if(valid){
+    plan+=`<div class="here"><small>${t.here}</small><b>${nm(from)}</b><span>${FLOORS[N[from].f][lang]}</span></div>`;
+    plan+=`<label for="to">${t.dest}</label><select id="to"><option value="">${t.chooseDest}</option>${options(to,from)}</select>`;
+    if(to&&to===from)plan+=`<p class="note">${t.same}</p>`;
+    else if(to&&!r)plan+=`<p class="note">${t.none}</p>`;
+    else if(r)plan+=`<p class="sum">${t.sum(Math.round(r.m),Math.max(1,Math.ceil(r.m/1.3/60)))}</p>`;
+    plan+=`<p class="note"><a href="#" id="change" style="color:var(--mute)">${t.pickHere}</a></p>`;
+  }else{
+    plan+=`<label for="from">${t.pickHere}</label><select id="from"><option value="">${t.chooseHere}</option>${options(from)}</select>`;
+  }
+
+  const tabs=FLOORS.map((fl,f)=>`<button data-f="${f}" aria-pressed="${f===floor}">${fl[lang]}${r&&r.path.some(id=>N[id].f===f)?' •':''}</button>`).join('')+(v3?`<button data-f="all" aria-pressed="${floor==='all'}">${t.all}</button>`:'');
+  const vt=`<div class="tabs"><button data-v="3d" aria-pressed="${v3}">${t.v3}</button><button data-v="2d" aria-pressed="${!v3}">${t.v2}</button>${v3?`<button id="reset3">${t.reset}</button>`:''}</div>`;
+  const steps=r?`<div class="card"><h2>${t.dirs}</h2><ol>${directions(r.path).map(s=>`<li><span class="ic${s.end?' end':''}" aria-hidden="true">${s.icon}</span><span>${s.text}</span></li>`).join('')}</ol></div>`:'';
+
+  $('#app').innerHTML=`
+  <header class="top"><div><h1>Campus Wayfinder</h1><p>${t.sub}</p></div><button id="lang">${t.toggle}</button></header>
+  <main class="layout">
+    <section class="plan">${plan}</section>
+    <section class="mapcol">${vt}<div class="tabs">${tabs}</div><div class="card">${v3?'<div id="v3"></div>':mapSVG(floor,r)}</div>${v3?`<p class="note">${t.hint}</p>`:(view==='3d'?`<p class="note">${t.no3d}</p>`:'')}</section>
+    <section class="steps">${steps}</section>
+  </main>
+  <footer><a href="?admin=1">${t.admin}</a></footer>`;
+
+  $('#lang').onclick=()=>{lang=lang==='en'?'ne':'en';try{localStorage.setItem('lang',lang)}catch(e){}render()};
+  document.querySelectorAll('.tabs button[data-f]').forEach(b=>b.onclick=()=>{floor=b.dataset.f==='all'?'all':+b.dataset.f;render()});
+  document.querySelectorAll('.tabs button[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
+  const rs=$('#reset3');if(rs)rs.onclick=()=>HOME();
+  if(v3)mount3D(r);
+  const selTo=$('#to');if(selTo)selTo.onchange=e=>{to=e.target.value;if(to&&isSpot(from)&&view==='2d')floor=N[from].f;sync();render()};
+  const selFrom=$('#from');if(selFrom)selFrom.onchange=e=>{from=e.target.value;floor=null;sync();render()};
+  const ch=$('#change');if(ch)ch.onclick=e=>{e.preventDefault();from='';to='';sync();render()};
+}
+function sync(){
+  const p=new URLSearchParams();if(from)p.set('from',from);if(to)p.set('to',to);
+  history.replaceState(null,'',location.pathname+(p.toString()?'?'+p:''));
+}
+
+/* ============================================================
+   5. ADMIN PAGE — printable QR codes (open index.html?admin=1)
+   QR library loads from a CDN, so you need internet here.
+   ============================================================ */
+let baseURL=location.href.split('?')[0].split('#')[0];
+function renderAdmin(){
+  const t=tx();
+  $('#app').innerHTML=`
+  <header class="top"><div><h1>${t.adminH}</h1><p>${t.sub}</p></div><button id="lang">${t.toggle}</button></header>
+  <main style="max-width:1100px;margin:0 auto;padding:0 16px 24px">
+    <div class="noprint"><label for="base">${t.base}</label><input type="text" id="base" value="${baseURL}">
+    <p class="note">${t.baseHint}</p>
+    <div class="row"><button id="print">${t.print}</button></div></div>
+    <div class="qrs" id="qrs"></div>
+  </main>
+  <footer><a href="${location.pathname}">${t.back}</a></footer>`;
+  $('#lang').onclick=()=>{lang=lang==='en'?'ne':'en';try{localStorage.setItem('lang',lang)}catch(e){}renderAdmin()};
+  $('#print').onclick=()=>window.print();
+  $('#base').oninput=e=>{baseURL=e.target.value.trim();drawQR()};
+  drawQR();
+}
+function drawQR(){
+  const box=$('#qrs'),ok=typeof QRCode!=='undefined';
+  box.innerHTML=spots().map(id=>`<div class="card"><div class="q" id="q-${id}"></div><b>${nm(id)}</b><small>${FLOORS[N[id].f][lang]}</small><small>${baseURL}?from=${id}</small></div>`).join('');
+  if(!ok){box.insertAdjacentHTML('afterbegin',`<p class="note">${tx().noqr}</p>`);return}
+  spots().forEach(id=>new QRCode($('#q-'+id),{text:`${baseURL}?from=${id}`,width:150,height:150,correctLevel:QRCode.CorrectLevel.M}));
+}
+
+/* ============================================================
+   6. 3D VIEW (three.js) — every model below is built from simple boxes
+   Spots look like: class (desks + board), library (shelves), canteen (tables),
+   lab (PCs), wash (stalls), office (desk), gate (arch), stairs (steps).
+   To change a spot's model, add k:'class'|'library'|'canteen'|'lab'|'wash'|'office' to its entry in N.
+   ============================================================ */
+const FH=70,WH=26,RW=70,RD=44,WT=2;            // floor spacing, wall height, room width/depth, wall thickness
+const KIND={library:'library',canteen:'canteen',lab:'lab',wash:'wash',admin:'office',principal:'office',gate:'gate'};
+const W3={},REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fy=f=>f*FH,wx=x=>x-260,wz=y=>y-170;
+const HOME=()=>{W3.cam.position.set(0,320,400);W3.ctl.target.set(0,30,10)};
+
+function init3D(){
+  if(W3.ready)return;
+  const rd=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  rd.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(42,4/3,1,3000);
+  const ctl=new THREE.OrbitControls(cam,rd.domElement);
+  ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI/2.05;ctl.minDistance=100;ctl.maxDistance=900;
+  sc.add(new THREE.HemisphereLight(0xffffff,0x8a97a8,.85));
+  const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(180,320,220);sc.add(dl);
+  Object.assign(W3,{rd,sc,cam,ctl,root:new THREE.Group(),ready:true,bobs:[]});
+  sc.add(W3.root);HOME();
+  (function loop(t){requestAnimationFrame(loop);tick3D(t/1000)})(0);
+  addEventListener('resize',fit3D);
+}
+function fit3D(){
+  const host=W3.rd.domElement.parentElement;if(!host)return;
+  const w=host.clientWidth||600,h=Math.round(Math.max(320,Math.min(w*.8,innerHeight*.72)));
+  W3.rd.setSize(w,h);W3.cam.aspect=w/h;W3.cam.updateProjectionMatrix();
+}
+function tick3D(s){
+  if(!W3.rd.domElement.isConnected)return;
+  W3.ctl.update();
+  W3.bobs.forEach(b=>{b.position.y=b.userData.y+(REDUCED?0:Math.sin(s*2.2)*2.5)});
+  if(W3.curve&&W3.walker)W3.walker.position.copy(W3.curve.getPointAt(REDUCED?0:(s*.1)%1));
+  W3.rd.render(W3.sc,W3.cam);
+}
+function mount3D(r){
+  init3D();
+  document.getElementById('v3').appendChild(W3.rd.domElement);
+  fit3D();build3D(r);
+}
+function label(text,bg){
+  const c=document.createElement('canvas');c.width=320;c.height=84;
+  const g=c.getContext('2d');g.fillStyle=bg;
+  if(g.roundRect){g.beginPath();g.roundRect(4,4,312,76,18);g.fill()}else g.fillRect(4,4,312,76);
+  g.fillStyle='#17202b';g.font='600 38px system-ui,"Noto Sans Devanagari","Mukta",sans-serif';
+  g.textAlign='center';g.textBaseline='middle';g.fillText(text,160,44,296);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));
+  sp.scale.set(54,14.2,1);sp.renderOrder=20;return sp;
+}
+
+function build3D(r){
+  const root=W3.root,dk=matchMedia('(prefers-color-scheme: dark)').matches;
+  while(root.children.length){const o=root.children[0];root.remove(o);o.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material){if(m.material.map)m.material.map.dispose();m.material.dispose()}})}
+  W3.bobs=[];W3.curve=null;W3.walker=null;
+  const G=FLOORS.map(()=>{const g=new THREE.Group();root.add(g);return g}),mats=FLOORS.map(()=>[]),slabs=FLOORS.map(()=>[]),cache={};
+  const mat=(c,f,o={})=>{const k=c+f+JSON.stringify(o);if(!cache[k]){const m=new THREE.MeshStandardMaterial({color:c,roughness:.85,emissive:o.em||'#000000',emissiveIntensity:o.em?0.9:0});cache[k]=m;(o.slab?slabs:mats)[f].push(m)}return cache[k]};
+  // box(floor, width, height, depth, x, y-above-floor, z, colour): y is the bottom of the box
+  const box=(f,w,h,d,x,y,z,c,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,f,o));m.position.set(x,fy(f)+y+h/2,z);G[f].add(m);return m};
+  const wood=dk?'#c79a62':'#b9894f',top=dk?'#d9b27c':'#d2a56a',grey='#8a949f',roomFloor=dk?'#3a4757':'#dfe5ec';
+  const books=['#e4572e','#17bebb','#ffc914','#76b041','#7b6cf6'];
+
+  // floors and corridors
+  FLOORS.forEach((_,f)=>{
+    box(f,520,3,340,0,-3,0,dk?'#1f2933':'#cfd6de',{slab:1});
+    LINKS.forEach(([a,b])=>{
+      const A=N[a],B=N[b];if(A.f!==f||B.f!==f)return;
+      box(f,Math.abs(B.x-A.x)+24,.8,Math.abs(B.y-A.y)+24,wx((A.x+B.x)/2),0,wz((A.y+B.y)/2),dk?'#2e3a48':'#e7ebf0');
+    });
+  });
+
+  // open-top room shell: door gap faces the corridor (s=+1 door on the +z side, -1 on the -z side)
+  const shell=(f,x,z,c,s)=>{
+    const W=RW,D=RD,H=WH,T=WT,g=(W-14)/2,dz=s*(D/2-T/2);
+    box(f,W,.8,D,x,0,z,roomFloor);
+    box(f,W,H,T,x,0,z-dz,c);
+    box(f,T,H,D,x-W/2+T/2,0,z,c);box(f,T,H,D,x+W/2-T/2,0,z,c);
+    box(f,g,H,T,x-W/2+g/2,0,z+dz,c);box(f,g,H,T,x+W/2-g/2,0,z+dz,c);
+    box(f,14,H-18,T,x,18,z+dz,c);
+  };
+  const furnish=(k,f,x,z,s)=>{
+    if(k==='class'){
+      box(f,30,9,.8,x,10,z-s*(RD/2-WT-.4),'#ffffff');                       // whiteboard
+      box(f,12,6,6,x,0,z-s*12,wood);box(f,13,1,7,x,6,z-s*12,top);           // teacher desk
+      for(let i=0;i<2;i++)for(let c=-1;c<=1;c++){const dx=x+c*20,dz=z+s*(2+i*12);box(f,8,6,4,dx,0,dz,wood);box(f,10,1,6,dx,6,dz,top)}
+    }else if(k==='library'){
+      box(f,44,20,4,x,0,z-s*17,wood);
+      [-1,1].forEach(sd=>{box(f,4,20,32,x+sd*29,0,z-s*2,wood);
+        for(let row=0;row<2;row++)for(let i=0;i<8;i++)box(f,2,5+((i+row)%3)*1.5,2.6,x+sd*26.6,3+row*8,z-s*2-14+i*4,books[(i+row)%5]);
+      });
+      for(let i=0;i<8;i++)box(f,2.6,5+(i%3)*1.5,2,x-17+i*5,8,z-s*14.5,books[i%5]);
+      box(f,22,1.5,10,x,8,z+s*4,top);box(f,18,8,6,x,0,z+s*4,wood);
+    }else if(k==='canteen'){
+      box(f,56,9,6,x,0,z-s*16,grey);box(f,58,1,8,x,9,z-s*16,top);
+      for(let i=0;i<2;i++)for(let c=-1;c<=1;c+=2){const dx=x+c*18,dz=z+s*(i*13-2);box(f,12,1.2,7,dx,7,dz,top);box(f,3,7,3,dx,0,dz,wood);box(f,12,3,1.4,dx,0,dz+5,wood);box(f,12,3,1.4,dx,0,dz-5,wood)}
+    }else if(k==='lab'){
+      for(let i=0;i<2;i++)for(let c=-1;c<=1;c++){const dx=x+c*20,dz=z+s*(-6+i*14);
+        box(f,14,6,6,dx,0,dz,wood);box(f,8,5.5,.9,dx,6.5,dz-s*1,'#10151c',{em:'#2a6bff'});box(f,3,2,2,dx,6,dz-s*1,grey)}
+    }else if(k==='wash'){
+      for(let i=0;i<4;i++){box(f,.8,14,12,x-24+i*16,0,z-s*10,'#9fb0c0');box(f,.8,14,12,x-16+i*16,0,z-s*10,'#9fb0c0')}
+      box(f,50,6,5,x,0,z+s*14,'#cfd8e0');box(f,50,.8,.8,x,12,z+s*16,'#9fb0c0');
+    }else{
+      box(f,16,6,8,x,0,z-s*6,wood);box(f,18,1,10,x,6,z-s*6,top);box(f,7,4,.9,x,7,z-s*8,'#10151c',{em:'#2a6bff'});
+      box(f,6,5,6,x,0,z+s*3,'#5d6b7a');box(f,8,16,5,x+22,0,z-s*16,grey);
+    }
+  };
+  const gate=(f,x,z)=>{[-16,16].forEach(d=>box(f,5,32,5,x,0,z+d,grey));box(f,6,5,37,x,32,z,'#ffc400')};
+  const stairs=(f,x,z)=>{
+    if(f===0){const n=9,sw=44/n;for(let i=0;i<n;i++)box(0,sw,(i+1)*FH/n,26,x-22+(i+.5)*sw,0,z,i%2?'#d6dde5':'#c5cfda')}
+    else{[-1,1].forEach(sd=>box(1,44,1,1.2,x,9,z+sd*13,'#ffc400'));box(1,2,10,1.2,x+22,0,z-13,'#ffc400');box(1,2,10,1.2,x+22,0,z+13,'#ffc400')}
+  };
+
+  Object.keys(N).forEach(id=>{
+    const n=N[id];if(n.t==='j')return;
+    const f=n.f,x=wx(n.x),z=wz(n.y),k=n.k||KIND[id]||(n.t==='room'?'class':n.t==='s'?'stairs':'office');
+    const col=id===to?'#ffc400':id===from?'#7aa7ff':(dk?'#aab6c4':'#f3f5f8');
+    if(k==='stairs')stairs(f,x,z);else if(k==='gate')gate(f,x,z);else{const s=n.y<180?1:-1;shell(f,x,z,col,s);furnish(k,f,x,z,s)}
+    if(k==='stairs'&&f>0)return;
+    const lb=label(sh(id),id===to?'#ffc400':'#ffffff');
+    lb.position.set(x,fy(f)+(k==='stairs'?FH+14:k==='gate'?44:WH+9),z);G[f].add(lb);
+  });
+
+  // route as a glowing tube; stairs are climbed from their low end (west) to the high end (east)
+  const V=(x,y,z)=>new THREE.Vector3(wx(x),y,wz(z));
+  if(r){
+    const pts=r.path.map((id,i)=>{
+      const n=N[id],y=fy(n.f)+2.5,nx=r.path[i+1],pv=r.path[i-1];
+      if(nx&&N[nx].f!==n.f)return V(n.x+(N[nx].f>n.f?-20:20),y,n.y);
+      if(pv&&N[pv].f!==n.f)return V(n.x+(n.f>N[pv].f?20:-20),y,n.y);
+      return V(n.x,y,n.y);
+    });
+    const cp=new THREE.CurvePath();
+    for(let i=0;i<pts.length-1;i++)cp.add(new THREE.LineCurve3(pts[i],pts[i+1]));
+    const tube=new THREE.Mesh(new THREE.TubeGeometry(cp,Math.max(24,pts.length*16),1.6,8,false),
+      new THREE.MeshBasicMaterial({color:dk?'#5b9bff':'#0a58ff',depthTest:false,transparent:true,opacity:.95}));
+    tube.renderOrder=12;root.add(tube);
+    const walker=new THREE.Mesh(new THREE.SphereGeometry(3.6,16,12),new THREE.MeshBasicMaterial({color:'#ffffff',depthTest:false}));
+    walker.renderOrder=16;root.add(walker);W3.curve=cp;W3.walker=walker;
+  }
+
+  // "you are here" and destination pins
+  const pin=(id,col)=>{
+    const n=N[id],g=new THREE.Group(),m=()=>new THREE.MeshBasicMaterial({color:col,depthTest:false});
+    const cone=new THREE.Mesh(new THREE.ConeGeometry(5,11,14),m());cone.rotation.x=Math.PI;cone.position.y=-5.5;
+    const ball=new THREE.Mesh(new THREE.SphereGeometry(5.5,16,12),m());ball.position.y=2;
+    cone.renderOrder=ball.renderOrder=15;g.add(cone,ball);
+    g.userData.y=fy(n.f)+WH+32;g.position.set(wx(n.x),g.userData.y,wz(n.y));
+    G[n.f].add(g);W3.bobs.push(g);
+  };
+  if(isSpot(from))pin(from,'#0a58ff');
+  if(isSpot(to)&&to!==from)pin(to,'#ffc400');
+
+  // which floors are shown: floors above the chosen one are hidden, floors below fade
+  G.forEach((g,f)=>{
+    g.visible=floor==='all'||f<=floor;
+    const dim=floor!=='all'&&f<floor,ghost=dim||(floor==='all'&&f>0);
+    mats[f].forEach(m=>{m.transparent=dim;m.opacity=dim?.28:1;m.depthWrite=!dim});
+    slabs[f].forEach(m=>{m.transparent=ghost;m.opacity=ghost?(dim?.28:.35):1;m.depthWrite=!ghost});
+  });
+}
+
+render();
+</script>
+</body>
+</html>
